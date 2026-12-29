@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toha Drop</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--c:#22d3ee;--p:#a855f7;--line:#ffffff17;--mut:#8b93a7}
+body{background:#000 radial-gradient(600px 400px at 50% 0,#1b1040,transparent 70%) no-repeat;color:#eef;font-family:system-ui,'Noto Sans Bengali',sans-serif;min-height:100vh;padding:16px 16px 40px;max-width:560px;margin:auto}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;background:linear-gradient(90deg,var(--c),var(--p));-webkit-background-clip:text;background-clip:text;color:transparent}
+button{font:inherit;color:#fff;background:#ffffff10;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.pri{background:linear-gradient(90deg,#0891b2,#7c3aed);border:0;font-weight:600}
+#meBtn{font-size:13px;border-radius:99px;padding:7px 12px}
+.radar{position:relative;height:330px;margin-top:12px;overflow:hidden}
+.ring{position:absolute;left:50%;top:50%;border:1px solid #22d3ee33;border-radius:50%;width:60px;height:60px;translate:-50% -50%;animation:pulse 4s linear infinite}
+.ring:nth-child(2){animation-delay:1.33s}.ring:nth-child(3){animation-delay:2.66s}
+@keyframes pulse{from{width:60px;height:60px;opacity:1}to{width:420px;height:420px;opacity:0}}
+#self{position:absolute;left:50%;top:50%;translate:-50% -50%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--c),var(--p));box-shadow:0 0 30px #a855f799}
+.peer{position:absolute;translate:-50% -50%;width:104px;background:none;border:0;padding:0;font-size:12px}
+.peer i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 4px;border-radius:50%;font-style:normal;font-size:26px;background:#10131f;border:2px solid var(--c);box-shadow:0 0 18px #22d3ee66}
+.peer.drag i{border-color:var(--p);scale:1.2}
+#status{text-align:center;color:var(--mut);font-size:14px;min-height:22px}
+.card{background:#ffffff0a;border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px;backdrop-filter:blur(12px)}
+.card h2{font-size:14px;margin-bottom:8px}
+.muted{color:var(--mut);font-size:12px}
+.job p{word-break:break-all}
+.job.ask{border-color:var(--c);box-shadow:0 0 24px #22d3ee44}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btns>*{flex:1;text-align:center}
+.btns a{color:var(--c);border:1px solid #22d3ee55;border-radius:12px;padding:9px;text-decoration:none;word-break:break-all}
+.msg{background:#000;border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto}
+.msg a{color:var(--c)}
+progress{width:100%;height:6px;margin-top:10px;appearance:none;border:0;background:#ffffff14;border-radius:9px;overflow:hidden;display:block}
+progress::-webkit-progress-bar{background:#ffffff14}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--c),var(--p))}
+progress::-moz-progress-bar{background:var(--c)}
+input,textarea{font:inherit;width:100%;background:#0b0d14;color:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.line{display:flex;gap:8px;margin-top:10px}.line button{white-space:nowrap}
+#code{font-size:26px;letter-spacing:6px;color:var(--c);text-align:center}
+#qr{text-align:center}#qr img{margin:10px auto;border-radius:12px;background:#fff;padding:8px;max-width:180px}
+dialog{margin:auto;width:min(92vw,420px);background:#0d0f18;color:#fff;border:1px solid var(--line);border-radius:20px;padding:18px}
+dialog::backdrop{background:#000b}
+dialog .btns{flex-direction:column}
+</style>
+</head>
+<body>
+<header><h1>⚡ Toha Drop</h1><button id="meBtn" title="নাম বদলান">✏️ <span id="me"></span></button></header>
+<div class="radar" id="radar"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div id="self"></div></div>
+<p id="status">সংযোগ হচ্ছে…</p>
+<input type="file" id="pick" multiple hidden>
+<div id="list"></div>
+<div class="card">
+  <h2>🔗 অন্য ডিভাইস যোগ করুন</h2>
+  <div id="qr"></div>
+  <p id="code"></p>
+  <div class="btns" id="roomBtns"></div>
+  <div class="line"><input id="join" maxlength="6" placeholder="রুম কোড লিখুন" autocomplete="off"><button id="joinBtn">যোগ দিন</button></div>
+</div>
+<p class="muted" style="text-align:center;margin-top:12px">ফাইল সরাসরি ডিভাইস থেকে ডিভাইসে যায়, কোনো সার্ভারে জমা হয় না। অচেনা কারও ফাইল নেবেন না।</p>
+<dialog id="menu">
+  <h2 id="menuName"></h2>
+  <div class="btns"><button class="pri" id="mFiles">📁 ফাইল পাঠান</button></div>
+  <textarea id="text" rows="3" placeholder="টেক্সট বা লিংক লিখুন…" style="margin-top:12px"></textarea>
+  <div class="btns"><button id="mText">💬 টেক্সট পাঠান</button><button id="mClose">বন্ধ</button></div>
+</dialog>
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script>
+const CFG = window.TD_CONFIG || {};
+const $ = id => document.getElementById(id);
+const CHUNK = 64 * 1024, SLOTS = 8;
+const pickOne = a => a[Math.random() * a.length | 0];
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+let myName = store.get('td-name') || pickOne(['নীল','লাল','সবুজ','সোনালি','রুপালি','বেগুনি']) + ' ' + pickOne(['বাঘ','দোয়েল','ইলিশ','হরিণ','ময়ূর','শালিক']);
+store.set('td-name', myName);
+const myIcon = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
+$('me').textContent = myName; $('self').textContent = myIcon;
+const conns = new Map();
+let peer, target;
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const btn = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; return b; };
+const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+
+// প্রতিটা ট্রান্সফারের জন্য একটা কার্ড
+function card(title, sub) {
+  const box = el('div', '', 'card job'), h = el('h2', title), label = el('p', sub, 'muted'), btns = el('div', '', 'btns');
+  box.append(h, label, btns); $('list').prepend(box);
+  let bar, t0;
+  return {
+    box, label, btns,
+    say(t) { label.textContent = t; },
+    progress(done, total) {
+      if (!bar) { bar = el('progress'); box.insertBefore(bar, btns); t0 = performance.now(); }
+      bar.max = total || 1; bar.value = done;
+      const speed = done / Math.max((performance.now() - t0) / 1000, .2);
+      label.textContent = `${total ? Math.floor(done / total * 100) : 100}% · ${fmt(done)} / ${fmt(total)} · ${fmt(Math.round(speed))}/s` +
+        (done < total && speed ? ` · বাকি ${Math.ceil((total - done) / speed)} সে.` : '');
+    },
+    end(t) { label.textContent = t; btns.textContent = ''; box.classList.remove('ask'); btns.append(btn('সরান', () => box.remove())); }
+  };
+}
+let lock;
+async function awake() {
+  const busy = [...conns.values()].some(s => s.out || s.inc);
+  try {
+    if (busy && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; }
+    else if (!busy && lock) await lock.release();
+  } catch {}
+}
+async function sha(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+
+// রুম: ?room=CODE থাকলে সেটা, না থাকলে public IP (একই WiFi = একই IP)
+async function roomKey() {
+  const code = new URLSearchParams(location.search).get('room');
+  if (code) return { key: 'c' + code.toUpperCase(), code: code.toUpperCase() };
+  const newCode = Array.from(crypto.getRandomValues(new Uint8Array(6)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+  try {
+    const ip = CFG.ip || (await (await fetch('https://api.ipify.org?format=json', {signal: AbortSignal.timeout(6000)})).json()).ip;
+    return { key: 'ip' + ip, code: newCode, auto: true };
+  } catch { return { key: 'c' + newCode, code: newCode }; }
+}
+
+function claim(prefix, slot) {
+  if (slot > SLOTS) { $('status').textContent = 'রুম ভর্তি। অন্য কোড ব্যবহার করুন।'; return; }
+  peer = new Peer(prefix + slot, Object.assign({
+    config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }
+  }, CFG.peer));
+  peer.on('open', () => {
+    refresh();
+    for (let i = 1; i <= SLOTS; i++) if (i !== slot)
+      setup(peer.connect(prefix + i, { reliable: true, serialization: 'raw' }));
+  });
+  peer.on('connection', setup);
+  peer.on('disconnected', () => setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 2000));
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); claim(prefix, slot + 1); }
+    else if (e.type !== 'peer-unavailable') $('status').textContent = 'সমস্যা: ' + e.type + ' — পেজ রিফ্রেশ করুন';
+  });
+}
+
+function setup(c) {
+  const s = { c, name: '', icon: '📱', out: null, inc: null, queue: [] };
+  s.send = o => { if (c.open) c.send(JSON.stringify(o)); };
+  c.on('open', () => s.send({ t: 'hi', name: myName, icon: myIcon }));
+  c.on('data', d => {
+    if (typeof d !== 'string') return chunk(s, d);
+    const m = JSON.parse(d);
+    if (m.t === 'hi') { s.name = String(m.name).slice(0, 30); s.icon = m.icon === '💻' ? '💻' : '📱'; conns.set(c.peer, s); refresh(); }
+    if (m.t === 'text') showText(s, String(m.text).slice(0, 20000));
+    if (m.t === 'offer') offer(s, m);
+    if (s.out && m.id === s.out.id) {
+      if (m.t === 'accept') stream(s, s.out);
+      if (m.t === 'reject') endOut(s, '✖ নেয়নি');
+      if (m.t === 'cancel') endOut(s, '✖ ওপাশ থেকে বাতিল');
+      if (m.t === 'done') endOut(s, '✔ পাঠানো হয়েছে');
+    }
+    if (s.inc && m.id === s.inc.id) {
+      if (m.t === 'file') startFile(s, m.i);
+      if (m.t === 'cancel') endInc(s, '✖ প্রেরক বাতিল করেছে');
+    }
+  });
+  const gone = () => {
+    if (conns.get(c.peer) !== s) return;
+    s.queue.forEach(j => j.ui.end('✖ সংযোগ কেটে গেছে')); s.queue = [];
+    if (s.out) { s.out.cancelled = true; s.out.ui.end('✖ সংযোগ কেটে গেছে'); s.out = null; }
+    if (s.inc) endInc(s, '✖ সংযোগ কেটে গেছে');
+    conns.delete(c.peer); refresh(); awake();
+  };
+  c.on('close', gone);
+  c.on('iceStateChanged', st => { if (st === 'failed' || st === 'disconnected' || st === 'closed') gone(); });
+}
+
+function refresh() {
+  document.querySelectorAll('.peer').forEach(e => e.remove());
+  const spots = [[50,13],[18,32],[82,32],[18,72],[82,72],[50,87],[18,52]];
+  [...conns.values()].forEach((s, i) => {
+    const b = btn('', () => openMenu(s), 'peer');
+    b.append(el('i', s.icon), el('span', s.name));
+    b.style.left = spots[i % 7][0] + '%'; b.style.top = spots[i % 7][1] + '%';
+    b.ondragover = e => { e.preventDefault(); b.classList.add('drag'); };
+    b.ondragleave = () => b.classList.remove('drag');
+    b.ondrop = e => { e.preventDefault(); b.classList.remove('drag'); sendFiles(s, e.dataTransfer.files); };
+    $('radar').append(b);
+  });
+  $('status').textContent = conns.size ? `${conns.size}টি ডিভাইস পাওয়া গেছে — চাপ দিন বা ফাইল টেনে ছাড়ুন` : 'অন্য ডিভাইসে এই সাইট খুলুন…';
+}
+function openMenu(s) { target = s; $('menuName').textContent = s.icon + ' ' + s.name; $('menu').showModal(); }
+$('mFiles').onclick = () => { $('menu').close(); $('pick').click(); };
+$('mClose').onclick = () => $('menu').close();
+$('mText').onclick = () => {
+  const text = $('text').value.trim();
+  if (!text || !target.c.open) return;
+  target.send({ t: 'text', text: text.slice(0, 20000) });
+  card('💬 ' + target.name, '✔ টেক্সট পাঠানো হয়েছে').end('✔ টেক্সট পাঠানো হয়েছে');
+  $('text').value = ''; $('menu').close();
+};
+$('pick').onchange = () => { sendFiles(target, $('pick').files); $('pick').value = ''; };
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => e.preventDefault());
+
+function showText(s, text) {
+  const ui = card('💬 ' + s.name, '');
+  const m = el('div', '', 'msg');
+  if (/^https?:\/\/\S+$/i.test(text)) { const a = el('a', text); a.href = text; a.target = '_blank'; a.rel = 'noopener noreferrer'; m.append(a); }
+  else m.textContent = text;
+  ui.box.insertBefore(m, ui.btns);
+  const copy = btn('📋 কপি', async () => { try { await navigator.clipboard.writeText(text); copy.textContent = '✔ কপি হয়েছে'; } catch {} });
+  ui.btns.append(copy, btn('সরান', () => ui.box.remove()));
+  navigator.vibrate?.(100);
+}
+
+// পাঠানো
+function sendFiles(s, list) {
+  const files = [...list];
+  if (!files.length || !s.c.open) return;
+  const total = files.reduce((n, f) => n + f.size, 0);
+  const job = { id: Math.random().toString(36).slice(2), files, total, ui: card('⬆ ' + s.name, `অপেক্ষায় · ${files.length}টি ফাইল · ${fmt(total)}`) };
+  job.ui.btns.append(btn('বাতিল', () => {
+    if (s.out === job) { s.send({ t: 'cancel', id: job.id }); endOut(s, '✖ বাতিল করা হয়েছে'); }
+    else { s.queue = s.queue.filter(j => j !== job); job.ui.end('✖ বাতিল করা হয়েছে'); }
+  }));
+  s.queue.push(job);
+  if (!s.out) next(s);
+}
+function next(s) {
+  s.out = s.queue.shift() || null;
+  awake();
+  if (!s.out) return;
+  const j = s.out;
+  j.ui.say(`অনুমতির অপেক্ষা · ${j.files.length}টি ফাইল · ${fmt(j.total)}`);
+  s.send({ t: 'offer', id: j.id, files: j.files.map(f => ({ name: f.name, size: f.size })) });
+}
+function endOut(s, text) { s.out.cancelled = true; s.out.ui.end(text + ' · ' + s.out.files.map(f => f.name).join(', ')); next(s); }
+async function stream(s, job) {
+  const dc = s.c.dataChannel;
+  let done = 0, shown = 0;
+  try {
+    for (let i = 0; i < job.files.length; i++) {
+      const file = job.files[i];
+      if (job.cancelled) return;
+      s.send({ t: 'file', id: job.id, i });
+      for (let off = 0; off < file.size; off += CHUNK) {
+        const buf = await file.slice(off, off + CHUNK).arrayBuffer();
+        while (dc.bufferedAmount > 1024 * 1024 && dc.readyState === 'open' && !job.cancelled)
+          await new Promise(r => setTimeout(r, 10));
+        if (job.cancelled || dc.readyState !== 'open') return;
+        s.c.send(buf); done += buf.byteLength;
+        if (performance.now() - shown > 150 || done === job.total) { shown = performance.now(); job.ui.progress(done, job.total); }
+      }
+    }
+  } catch { if (!job.cancelled) { s.send({ t: 'cancel', id: job.id }); endOut(s, '✖ ফাইল পড়া যায়নি'); } }
+}
+
+// নেওয়া
+function offer(s, m) {
+  if (!Array.isArray(m.files) || !m.files.length || m.files.length > 500) return;
+  const files = m.files.map(f => ({ name: String(f.name), size: Number(f.size) }));
+  if (files.some(f => !Number.isSafeInteger(f.size) || f.size < 0)) return;
+  if (s.inc) endInc(s, '✖ বাতিল');
+  const total = files.reduce((n, f) => n + f.size, 0);
+  const ui = card('⬇ ' + s.name, `${files.length}টি ফাইল · ${fmt(total)}`);
+  const names = el('div', files.map(f => `${f.name} (${fmt(f.size)})`).join('\n'), 'msg');
+  ui.box.insertBefore(names, ui.btns);
+  if (total > 500 * 1048576) ui.box.insertBefore(el('p', '⚠ বড় ফাইল: ফোনের RAM কম হলে আটকে যেতে পারে', 'muted'), ui.btns);
+  const x = s.inc = { id: m.id, files, total, got: 0, ui, saved: [], cur: null, shown: 0 };
+  ui.box.classList.add('ask');
+  ui.btns.append(btn('✔ নিন', () => {
+    ui.box.classList.remove('ask'); ui.btns.textContent = '';
+    ui.btns.append(btn('বাতিল', () => { s.send({ t: 'cancel', id: x.id }); endInc(s, '✖ বাতিল করা হয়েছে'); }));
+    x.ok = true; ui.progress(0, total); s.send({ t: 'accept', id: x.id }); awake();
+  }, 'pri'), btn('✖ না', () => { s.send({ t: 'reject', id: x.id }); endInc(s, '✖ নেননি'); }));
+  ui.box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  navigator.vibrate?.([100, 60, 100]);
+}
+function startFile(s, i) {
+  const x = s.inc;
+  if (!x.ok || i !== x.saved.length || !x.files[i]) return;
+  x.cur = { ...x.files[i], got: 0, parts: [] };
+  if (!x.cur.size) finishFile(s);
+}
+function chunk(s, d) {
+  const x = s.inc, f = x && x.cur;
+  if (!f) return;
+  f.got += d.byteLength; x.got += d.byteLength;
+  if (f.got > f.size) return s.c.close();
+  f.parts.push(d);
+  if (performance.now() - x.shown > 150 || x.got === x.total) { x.shown = performance.now(); x.ui.progress(x.got, x.total); }
+  if (f.got === f.size) finishFile(s);
+}
+function finishFile(s) {
+  const x = s.inc, f = x.cur;
+  const a = el('a', '⬇ ' + f.name);
+  a.href = URL.createObjectURL(new Blob(f.parts, { type: 'application/octet-stream' }));
+  a.download = f.name;
+  x.saved.push(a); x.cur = null;
+  if (x.saved.length < x.files.length) return;
+  s.send({ t: 'done', id: x.id });
+  endInc(s, `✔ এসেছে · ${x.saved.length}টি ফাইল · ${fmt(x.total)}`);
+}
+function endInc(s, text) {
+  const x = s.inc; s.inc = null;
+  x.ui.end(text);
+  if (x.saved.length) {
+    const links = el('div', '', 'btns'); links.style.flexDirection = 'column'; links.append(...x.saved);
+    x.ui.box.insertBefore(links, x.ui.btns);
+    const all = () => x.saved.forEach((a, i) => setTimeout(() => a.click(), i * 300));
+    if (x.saved.length > 1) x.ui.btns.prepend(btn('সব সেভ করুন', all, 'pri'));
+    else x.saved[0].click();
+  }
+  awake();
+}
+
+$('meBtn').onclick = () => {
+  const n = prompt('আপনার ডিভাইসের নাম', myName)?.trim().slice(0, 30);
+  if (!n) return;
+  myName = n; store.set('td-name', n); $('me').textContent = n;
+  conns.forEach(s => s.send({ t: 'hi', name: n, icon: myIcon }));
+};
+
+$('joinBtn').onclick = () => {
+  const c = $('join').value.trim().toUpperCase();
+  if (c) location.search = '?room=' + encodeURIComponent(c);
+};
+addEventListener('pagehide', () => peer && peer.destroy());
+addEventListener('pageshow', e => e.persisted && location.reload());
+
+(async () => {
+  const room = await roomKey();
+  // অটো মোডে QR একটা আলাদা কোড-রুমে নিয়ে যায়, তাই এই ডিভাইসকেও সেখানে যেতে হয়
+  const url = location.origin + location.pathname + '?room=' + room.code;
+  if (room.auto) {
+    $('roomBtns').append(btn('🔒 প্রাইভেট রুম বানান (QR)', () => location.href = url, 'pri'));
+  } else {
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createImgTag(5);
+    $('code').textContent = room.code;
+    const share = btn('📤 লিংক শেয়ার/কপি', async () => {
+      try {
+        if (navigator.share) await navigator.share({ url });
+        else { await navigator.clipboard.writeText(url); share.textContent = '✔ কপি হয়েছে'; }
+      } catch {}
+    });
+    $('roomBtns').append(share, btn('বের হোন', () => location.href = location.pathname));
+  }
+  claim('tohadrop-' + (await sha(room.key)).slice(0, 20) + '-', 1);
+})();
+</script>
+</body>
+</html>
